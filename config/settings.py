@@ -73,22 +73,16 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-#DATABASES = {
-   # 'default': {
-      #  'ENGINE': 'django.db.backends.mysql',
-       # 'NAME': 'defaultdb',
-       # 'USER': 'avnadmin',
-       # 'HOST': 'mysql-3b8c91de-basedatos-pr-materia09.f.aivencloud.com',
-       # 'PORT': '18331',
-      #  'OPTIONS': {
-     #       'ssl': {'ca': str(BASE_DIR / 'ca.pem')},
-  #  }
-#}
-#}
+import os
+
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql',  # o mysql, el que ya tenías
+        'NAME': os.environ.get('DB_NAME'),
+        'USER': os.environ.get('DB_USER'),
+        'PASSWORD': os.environ.get('DB_PASSWORD'),
+        'HOST': os.environ.get('DB_HOST'),
+        'PORT': os.environ.get('DB_PORT'),
     }
 }
 
@@ -143,3 +137,6 @@ LOGIN_URL = 'inicio'
 
 LANGUAGE_CODE = 'es'
 TIME_ZONE = 'America/Bogota'
+
+INACTIVITY_TIMEOUT = 60
+SESSION_SAVE_EVERY_REQUEST = True

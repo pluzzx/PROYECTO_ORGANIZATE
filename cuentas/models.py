@@ -8,6 +8,9 @@ from django.utils import timezone
 
 MINUTOS_EXPIRACION_TOKEN = 30  # CA-03.4
 
+INACTIVITY_TIMEOUT = 60
+SESSION_SAVE_EVERY_REQUEST = True
+
 
 def hash_token(token_plano):
     """El token en texto plano solo viaja por el correo; en la BD se guarda su SHA-256."""

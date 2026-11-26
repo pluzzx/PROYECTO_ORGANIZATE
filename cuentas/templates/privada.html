@@ -18,6 +18,28 @@
         {% csrf_token %}
         <button type="submit">Cerrar sesión</button>
     </form>
+    <script>
+    let temporizador;
+
+    function cerrarPorInactividad() {
+        fetch("{% url 'cerrar_sesion' %}", {
+            method: "POST",
+            headers: { "X-CSRFToken": "{{ csrf_token }}" }
+        }).finally(() => {
+            window.location.href = "{% url 'inicio' %}";
+        });
+    }
+
+    function reiniciar() {
+        clearTimeout(temporizador);
+        temporizador = setTimeout(cerrarPorInactividad, 60000); // 60 s
+    }
+
+    ["mousemove", "keydown", "click", "scroll", "touchstart"]
+        .forEach(ev => document.addEventListener(ev, reiniciar));
+
+    reiniciar();
+</script>
 
 </body>
 

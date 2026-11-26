@@ -1,35 +1,45 @@
-<!doctype html>
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{% block titulo %}Organízate{% endblock %}</title>
-    <style>
-      .tabla,
-      .tabla th,
-      .tabla td {
-        border: 1px solid #000;
-        border-collapse: collapse;
-      }
-    </style>
-  </head>
 
-  <body>
+<head>
+    <meta charset="UTF-8">
+    <title>Organízate</title>
+</head>
+
+<body>
     <nav>
-      <a href="{% url 'privada' %}">Inicio</a> |
-      <a href="{% url 'tareas_lista' %}">Tareas</a> |
-      <a href="{% url 'calendario' %}">Calendario</a>
-      <form
-        method="post"
-        action="{% url 'cerrar_sesion' %}"
-        style="display: inline"
-      >
-        {% csrf_token %}<button type="submit">Cerrar sesión</button>
-      </form>
+        <a href="{% url 'privada' %}">Inicio</a> |
+        <a href="{% url 'tareas_lista' %}">Tareas</a> |
+        <a href="{% url 'calendario' %}">Calendario</a>
+        <form method="post" action="{% url 'cerrar_sesion' %}" style="display:inline">
+            {% csrf_token %}<button type="submit">Cerrar sesión</button>
+        </form>
     </nav>
-    {% for m in messages %}
-    <p>{{ m }}</p>
-    {% endfor %} {% block contenido %}{% endblock %}
-  </body>
+    {% for m in messages %}<p>{{ m }}</p>{% endfor %}
+    {% block contenido %}{% endblock %}
+
+    <script>
+    let temporizador;
+
+    function cerrarPorInactividad() {
+        fetch("{% url 'cerrar_sesion' %}", {
+            method: "POST",
+            headers: { "X-CSRFToken": "{{ csrf_token }}" }
+        }).finally(() => {
+            window.location.href = "{% url 'inicio' %}";
+        });
+    }
+
+    function reiniciar() {
+        clearTimeout(temporizador);
+        temporizador = setTimeout(cerrarPorInactividad, 60000); // 60 s
+    }
+
+    ["mousemove", "keydown", "click", "scroll", "touchstart"]
+        .forEach(ev => document.addEventListener(ev, reiniciar));
+
+    reiniciar();
+</script>
+</body>
+
 </html>

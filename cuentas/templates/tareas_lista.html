@@ -1,35 +1,31 @@
-{% extends 'base_tareas.html' %} {% block titulo %}Mis tareas{% endblock %} {%
-block contenido %}
+{% extends 'base_tareas.html' %}
+{% block contenido %}
 <h1>Mis tareas</h1>
 <a href="{% url 'tarea_crear' %}">+ Nueva tarea</a>
-<table class="tabla">
-  <thead>
+<table border="1">
     <tr>
-      <th scope="col">Nombre</th>
-      <th scope="col">Inicio</th>
-      <th scope="col">Fin</th>
-      <th scope="col">Estado</th>
-      <th scope="col">Acciones</th>
+        <th>Nombre</th>
+        <th>Inicio</th>
+        <th>Fin</th>
+        <th>Estado</th>
+        <th>Acciones</th>
     </tr>
-  </thead>
-  <tbody>
     {% for t in tareas %}
     <tr>
-      <td>{{ t.nombre }}</td>
-      <td>{{ t.fecha_inicio|date:"d/m/Y" }}</td>
-      <td>{{ t.fecha_fin|date:"d/m/Y" }}</td>
-      <td>{{ t.get_estado_display }}</td>
-      <td>
-        <a href="{% url 'tarea_detalle' t.pk %}">Ver</a>
-        <a href="{% url 'tarea_editar' t.pk %}">Editar</a>
-        <a href="{% url 'tarea_eliminar' t.pk %}">Eliminar</a>
-      </td>
+        <td>{{ t.nombre }}</td>
+        <td>{{ t.fecha_inicio|date:"d/m/Y" }}</td>
+        <td>{{ t.fecha_fin|date:"d/m/Y" }}</td>
+        <td>{{ t.get_estado_display }}</td>
+        <td>
+            <a href="{% url 'tarea_detalle' t.pk %}">Ver</a>
+            <a href="{% url 'tarea_editar' t.pk %}">Editar</a>
+            <a href="{% url 'tarea_eliminar' t.pk %}">Eliminar</a>
+        </td>
     </tr>
     {% empty %}
     <tr>
-      <td colspan="5">Aún no tienes tareas.</td>
+        <td colspan="5">Aún no tienes tareas.</td>
     </tr>
     {% endfor %}
-  </tbody>
 </table>
 {% endblock %}
