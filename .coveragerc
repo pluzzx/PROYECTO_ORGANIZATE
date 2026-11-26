@@ -1,0 +1,9 @@
+[run]
+source = mi_web
+branch = True
+omit =
+    */migrations/*
+    */tests/*
+
+[report]
+show_missing = True

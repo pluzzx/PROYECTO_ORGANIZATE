@@ -1,0 +1,31 @@
+{% extends 'base_tareas.html' %}
+{% block contenido %}
+<h1>{{ primer_dia|date:"F Y" }}</h1>
+<p>
+    <a href="?anio={{ anterior.year }}&mes={{ anterior.month }}">&laquo; Anterior</a> |
+    <a href="?anio={{ siguiente.year }}&mes={{ siguiente.month }}">Siguiente &raquo;</a>
+</p>
+<table border="1" width="100%">
+    <tr>
+        <th>Lun</th>
+        <th>Mar</th>
+        <th>Mié</th>
+        <th>Jue</th>
+        <th>Vie</th>
+        <th>Sáb</th>
+        <th>Dom</th>
+    </tr>
+    {% for semana in semanas %}
+    <tr>
+        {% for dia in semana %}
+        <td valign="top" class="dia {% if not dia.del_mes %}otro-mes{% endif %}">
+            {{ dia.fecha.day }}
+            {% for t in dia.tareas %}
+            <div><a href="{% url 'tarea_detalle' t.pk %}">{{ t.nombre }}</a></div>
+            {% endfor %}
+        </td>
+        {% endfor %}
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

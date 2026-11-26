@@ -1,0 +1,10 @@
+{% extends 'base_tareas.html' %}
+{% block contenido %}
+<h1>{{ tarea.nombre }}</h1>
+<p><strong>Descripción:</strong> {{ tarea.descripcion|default:"—" }}</p>
+<p><strong>Inicio:</strong> {{ tarea.fecha_inicio|date:"d/m/Y" }}</p>
+<p><strong>Fin:</strong> {{ tarea.fecha_fin|date:"d/m/Y" }}</p>
+<p><strong>Estado:</strong> {{ tarea.get_estado_display }}</p>
+<a href="{% url 'tarea_editar' tarea.pk %}">Editar</a> |
+<a href="{% url 'tareas_lista' %}">Volver</a>
+{% endblock %}

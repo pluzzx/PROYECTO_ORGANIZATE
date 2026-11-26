@@ -1,0 +1,129 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro e inicio de sesión</title>
+  <link rel="stylesheet" href="{% static 'cuentas/estilos.css' %}">
+</head>
+
+<body>
+  <main class="panel">
+    <header>
+      <p class="marca">Organízate</p>
+      <h1 class="titulo">Bienvenido</h1>
+      <p class="subtitulo" id="subtitulo">Inicia sesión para continuar con tu agenda.</p>
+    </header>
+
+    {% for m in messages %}
+    <p class="mensaje {{ m.tags }}" role="alert">{{ m }}</p>
+    {% endfor %}
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab" role="tab" data-destino="login" aria-selected="true">Iniciar sesión</button>
+      <button type="button" class="tab" role="tab" data-destino="registro" aria-selected="false">Regístrate</button>
+    </div>
+
+    <!-- Inicio de sesión -->
+    <form method="post" id="login" class="formulario" role="tabpanel">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="login">
+
+      <div class="campo">
+        <label for="correo_login">Correo electrónico</label>
+        <input type="email" name="correo" id="correo_login" placeholder="correo@ejemplo.com" required>
+      </div>
+
+      <div class="campo">
+        <label for="clave_login">Contraseña</label>
+        <div class="con-ver">
+          <input type="password" name="clave" id="clave_login" placeholder="Tu contraseña" required>
+          <button type="button" class="ver" data-ver="clave_login">Mostrar</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn">Entrar</button>
+      <p class="pie"><a class="enlace" href="{% url 'solicitar_recuperacion' %}">¿Olvidaste tu contraseña?</a></p>
+    </form>
+
+    <!-- Registro -->
+    <form method="post" id="registro" class="formulario" role="tabpanel" hidden>
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="registro">
+
+      <div class="campo">
+        <label for="nombre">Nombre</label>
+        <input type="text" name="nombre" id="nombre" placeholder="Escribe tu nombre" required>
+      </div>
+
+      <div class="campo">
+        <label for="correo_registro">Correo electrónico</label>
+        <input type="email" name="correo" id="correo_registro" placeholder="correo@ejemplo.com" required>
+      </div>
+
+      <div class="campo">
+        <label for="clave">Contraseña</label>
+        <div class="con-ver">
+          <input type="password" name="clave" id="clave" placeholder="Tu contraseña" required>
+          <button type="button" class="ver" data-ver="clave">Mostrar</button>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="clave2">Confirma tu contraseña</label>
+        <div class="con-ver">
+          <input type="password" name="clave2" id="clave2" placeholder="Repite tu contraseña" required>
+          <button type="button" class="ver" data-ver="clave2">Mostrar</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn">Crear cuenta</button>
+    </form>
+  </main>
+
+  <script src="{% static 'cuentas/formulario.js' %}"></script>
+  <script>
+    
+    
+    var tabs = document.querySelectorAll(".tab");
+    var subtitulos = {
+      login: "Inicia sesión para continuar con tu agenda.",
+      registro: "Crea tu cuenta para empezar a organizarte."
+    };
+
+    function mostrar(destino) {
+      tabs.forEach(function (tab) {
+        tab.setAttribute("aria-selected", tab.dataset.destino === destino);
+      });
+      document.querySelectorAll(".formulario").forEach(function (form) {
+        form.hidden = form.id !== destino;
+      });
+      document.getElementById("subtitulo").textContent = subtitulos[destino];
+    }
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () { mostrar(tab.dataset.destino); });
+    });
+
+    if (location.hash === "#registro") { mostrar("registro"); }
+
+    //VALIDACION DE CONTRASEÑAS
+    var clave = document.getElementById("clave");
+    var clave2 = document.getElementById("clave2");
+
+    function validarClaves() {
+      if (clave2.value !== clave.value) {
+        clave2.setCustomValidity("Las contraseñas no coinciden, corrígelas");
+      } else {
+        clave2.setCustomValidity("");
+      }
+    }
+
+    clave.addEventListener("input", validarClaves);
+    clave2.addEventListener("input", validarClaves);
+  </script>
+</body>
+
+</html>

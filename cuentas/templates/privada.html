@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Área privada</title>
+</head>
+
+<body>
+    <h1>Bienvenido, {{ user.first_name }}</h1>
+    <p>Esta es una página privada. Hola:3</p>
+
+    <a href="{% url 'tareas_lista' %}">Mis tareas</a> | <a href="{% url 'calendario' %}">Calendario</a>
+
+    {% for m in messages %}<p>{{ m }}</p>{% endfor %}
+
+    <form method="post" action="{% url 'cerrar_sesion' %}">
+        {% csrf_token %}
+        <button type="submit">Cerrar sesión</button>
+    </form>
+
+</body>
+
+</html>

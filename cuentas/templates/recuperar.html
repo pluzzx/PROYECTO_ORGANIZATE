@@ -1,0 +1,16 @@
+{% extends 'recuperacion_base.html' %}
+
+{% block contenido %}
+<p class="marca">Organízate</p>
+<h1 class="titulo">Recuperar contraseña</h1>
+<p class="subtitulo">Escribe tu correo y te enviaremos un enlace para crear una contraseña nueva.</p>
+
+<form method="post">
+  {% csrf_token %}
+  <div class="campo">
+    <label for="correo">Correo electrónico</label>
+    <input type="email" name="correo" id="correo" placeholder="correo@ejemplo.com" required>
+  </div>
+  <button type="submit" class="btn">Enviar enlace</button>
+</form>
+{% endblock %}

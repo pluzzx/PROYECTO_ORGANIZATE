@@ -1,0 +1,57 @@
+{% extends 'recuperacion_base.html' %}
+
+{% block titulo %}Nueva contraseña{% endblock %}
+
+{% block contenido %}
+<p class="marca">Organízate</p>
+
+{% if enlace_invalido %}
+<h1 class="titulo">Enlace no válido</h1>
+<p class="mensaje error" style="margin-top: 18px;">El enlace no es válido o ha expirado.</p>
+<a class="btn" href="{% url 'solicitar_recuperacion' %}">Solicitar un nuevo enlace</a>
+{% else %}
+<h1 class="titulo">Nueva contraseña</h1>
+<p class="subtitulo">Elige una contraseña nueva para tu cuenta.</p>
+
+<form method="post">
+  {% csrf_token %}
+  <div class="campo">
+    <label for="clave">Nueva contraseña</label>
+    <div class="con-ver">
+      <input type="password" name="clave" id="clave" placeholder="Tu nueva contraseña" required>
+      <button type="button" class="ver" data-ver="clave">Mostrar</button>
+    </div>
+  </div>
+
+  <div class="campo">
+    <label for="clave2">Confirma tu contraseña</label>
+    <div class="con-ver">
+      <input type="password" name="clave2" id="clave2" placeholder="Repite tu contraseña" required>
+      <button type="button" class="ver" data-ver="clave2">Mostrar</button>
+    </div>
+  </div>
+
+  <button type="submit" class="btn">Cambiar contraseña</button>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if not enlace_invalido %}
+<script>
+  var clave = document.getElementById("clave");
+  var clave2 = document.getElementById("clave2");
+
+  function validarClaves() {
+    if (clave2.value !== clave.value) {
+      clave2.setCustomValidity("Las contraseñas no coinciden, corrígelas");
+    } else {
+      clave2.setCustomValidity("");
+    }
+  }
+
+  clave.addEventListener("input", validarClaves);
+  clave2.addEventListener("input", validarClaves);
+</script>
+{% endif %}
+{% endblock %}

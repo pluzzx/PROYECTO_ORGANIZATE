@@ -1,0 +1,8 @@
+Hola {{ usuario.first_name }},
+
+Recibimos una solicitud para restablecer la contraseña de tu cuenta.
+Usa el siguiente enlace (válido por {{ minutos }} minutos y de un solo uso):
+
+{{ enlace }}
+
+Si no fuiste tú, ignora este mensaje: tu contraseña no cambiará.
