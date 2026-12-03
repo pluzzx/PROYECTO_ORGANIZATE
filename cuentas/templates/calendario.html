@@ -1,31 +1,99 @@
 {% extends 'base_tareas.html' %}
+{% block titulo %}Calendario · Organízate{% endblock %}
 {% block contenido %}
-<h1>{{ primer_dia|date:"F Y" }}</h1>
-<p>
-    <a href="?anio={{ anterior.year }}&mes={{ anterior.month }}">&laquo; Anterior</a> |
-    <a href="?anio={{ siguiente.year }}&mes={{ siguiente.month }}">Siguiente &raquo;</a>
-</p>
-<table border="1" width="100%">
-    <tr>
-        <th>Lun</th>
-        <th>Mar</th>
-        <th>Mié</th>
-        <th>Jue</th>
-        <th>Vie</th>
-        <th>Sáb</th>
-        <th>Dom</th>
-    </tr>
-    {% for semana in semanas %}
-    <tr>
-        {% for dia in semana %}
-        <td valign="top" class="dia {% if not dia.del_mes %}otro-mes{% endif %}">
-            {{ dia.fecha.day }}
-            {% for t in dia.tareas %}
-            <div><a href="{% url 'tarea_detalle' t.pk %}">{{ t.nombre }}</a></div>
+<div class="org-cabecera">
+    <div>
+        <p class="org-eyebrow">Tu espacio</p>
+        <h1 class="org-titulo">Organízate</h1>
+    </div>
+    <div class="org-mes">
+        <a class="org-redondo" href="?anio={{ anterior.year }}&mes={{ anterior.month }}" aria-label="Mes anterior">&lsaquo;</a>
+        <span class="org-pildora">{{ primer_dia|date:"F \d\e Y" }}</span>
+        <a class="org-redondo" href="?anio={{ siguiente.year }}&mes={{ siguiente.month }}" aria-label="Mes siguiente">&rsaquo;</a>
+    </div>
+</div>
+
+<div class="org-acciones">
+    <a class="org-accion" href="{% url 'tarea_crear' %}">
+        <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        Añadir tarea
+    </a>
+    <a class="org-accion" href="{% url 'mensajes' %}#nuevo-grupo">
+        <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6" /></svg>
+        Nuevo grupo
+    </a>
+    <a class="org-accion" href="{% url 'tareas_lista' %}">Mis tareas</a>
+    <a class="org-accion" href="{% url 'tablero' %}">Tablero</a>
+</div>
+
+<div class="org-cuerpo">
+    <!-- Panel morado: Próximos -->
+    <aside class="org-panel">
+        <div class="org-panel-cab">
+            <div>
+                <p class="org-panel-eyebrow">Próximos</p>
+                <p class="org-panel-fecha">{{ hoy|date:"l, j \d\e F" }}</p>
+            </div>
+            <span class="org-panel-num">{{ hoy.day }}</span>
+        </div>
+
+        <div class="org-barra-color"></div>
+        <div class="org-barra-leyenda"><span>Más cercana</span><span>Más lejana</span></div>
+
+        <div class="org-proximas">
+            {% for t in proximas %}
+            <a class="org-prox" data-texto="{{ t.nombre|lower }}" href="{% url 'tarea_detalle' t.pk %}"
+                style="background-color: color-mix(in srgb, var(--accent) {{ t.fuerza }}%, white); color: {% if t.texto_claro %}#FFFFFF{% else %}var(--ink){% endif %};">
+                <span class="org-prox-meta">
+                    {% if t.estado == 'completada' %}✓{% elif t.estado == 'en_progreso' %}◐{% else %}○{% endif %}
+                    {{ t.get_estado_display }} · {{ t.fecha_inicio|date:"d/m" }}{% if t.fecha_fin != t.fecha_inicio %} al {{ t.fecha_fin|date:"d/m" }}{% endif %}
+                </span>
+                <span class="org-prox-titulo">{{ t.nombre }}</span>
+            </a>
+            {% empty %}
+            <p class="org-vacio">No tienes tareas este mes.</p>
             {% endfor %}
-        </td>
-        {% endfor %}
-    </tr>
+        </div>
+    </aside>
+
+    <!-- Calendario del mes -->
+    <section class="org-cal" aria-label="Calendario de {{ primer_dia|date:'F Y' }}">
+        <div class="org-cal-scroll">
+            <div class="org-cal-interior">
+                <div class="org-semana">
+                    <span>LUN</span><span>MAR</span><span>MIÉ</span><span>JUE</span><span>VIE</span><span>SÁB</span><span>DOM</span>
+                </div>
+                {% for semana in semanas %}
+                <div class="org-dias">
+                    {% for dia in semana %}
+                    <div class="org-dia dia {% if not dia.del_mes %}otro-mes{% endif %} {% if dia.fecha == hoy %}es-hoy{% endif %}">
+                        <span class="org-num">{{ dia.fecha.day }}</span>
+                        {% for t in dia.tareas|slice:":2" %}
+                        <a class="org-chip" data-texto="{{ t.nombre|lower }}" href="{% url 'tarea_detalle' t.pk %}"
+                            style="background-color: color-mix(in srgb, var(--accent) {{ t.fuerza }}%, white); color: {% if t.texto_claro %}#FFFFFF{% else %}var(--ink){% endif %};">
+                            {% if t.estado == 'completada' %}✓{% else %}○{% endif %} {{ t.nombre }}
+                        </a>
+                        {% endfor %}
+                        {% if dia.tareas|length > 2 %}
+                        <span class="org-mas">+{{ dia.tareas|length|add:"-2" }} más</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+</div>
+
+<div class="org-grupos">
+    <h2>Grupos de reunión</h2>
+    {% for g in grupos %}
+    <a class="org-chipgrupo" href="{% url 'mensajes' %}?grupo={{ g.pk }}">{{ g.nombre }}</a>
+    {% empty %}
+    <span class="org-tarjeta-meta">Aún no tienes grupos.</span>
     {% endfor %}
-</table>
+</div>
+
+<a class="org-flotante" href="{% url 'tarea_crear' %}" aria-label="Añadir tarea">+</a>
 {% endblock %}

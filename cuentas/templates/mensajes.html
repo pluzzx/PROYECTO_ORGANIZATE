@@ -1,0 +1,71 @@
+{% extends 'base_tareas.html' %}
+{% block titulo %}Mensajes · Organízate{% endblock %}
+{% block contenido %}
+<p class="org-eyebrow">Mensajes</p>
+<h1 class="org-titulo">Conversaciones</h1>
+
+<div class="org-chat">
+    <aside class="org-lateral">
+        <h2>Agregar contacto</h2>
+        <form class="org-agregar" method="post" action="{% url 'contacto_agregar' %}">
+            {% csrf_token %}
+            <input type="email" name="correo" placeholder="Correo del contacto" aria-label="Correo del contacto" required>
+            <button class="org-btn" type="submit" aria-label="Agregar">+</button>
+        </form>
+
+        <h2>Contactos</h2>
+        {% for c in contactos %}
+        <a class="org-contacto {% if activo.tipo == 'con' and activo.id == c.pk %}activo{% endif %}" data-texto="{{ c.first_name|lower }} {{ c.username|lower }}" href="?con={{ c.pk }}">
+            <span class="org-ini">{{ c.first_name|default:c.username|slice:":1"|upper }}</span>{{ c.first_name|default:c.username }}
+        </a>
+        {% empty %}
+        <p class="org-tarjeta-meta">Aún no tienes contactos.</p>
+        {% endfor %}
+
+        <h2>Grupos</h2>
+        <div class="org-botones">
+            {% for g in grupos %}
+            <a class="org-chipgrupo" href="?grupo={{ g.pk }}">{{ g.nombre }}</a>
+            {% empty %}
+            <span class="org-tarjeta-meta">Aún no tienes grupos.</span>
+            {% endfor %}
+        </div>
+
+        <h2 id="nuevo-grupo">Crear grupo</h2>
+        <form method="post" action="{% url 'grupo_crear' %}">
+            {% csrf_token %}
+            <input class="org-campo" type="text" name="nombre" maxlength="60" placeholder="Nombre del grupo" aria-label="Nombre del grupo" required>
+            <div class="org-miembros">
+                {% for c in contactos %}
+                <label><input type="checkbox" name="miembros" value="{{ c.pk }}"> {{ c.first_name|default:c.username }}</label>
+                {% endfor %}
+            </div>
+            <button class="org-btn" type="submit">Crear grupo</button>
+        </form>
+    </aside>
+
+    <section class="org-ventana">
+        {% if activo %}
+        <div class="org-ventana-cab">{{ activo.nombre }}</div>
+        <div class="org-burbujas">
+            {% for m in conversacion %}
+            <div class="org-burbuja {% if m.remitente_id == user.id %}mia{% endif %}">
+                {% if activo.tipo == 'grupo' and m.remitente_id != user.id %}<small>{{ m.remitente.first_name|default:m.remitente.username }}</small>{% endif %}
+                {{ m.texto }}
+            </div>
+            {% empty %}
+            <p class="org-sinchat">Aún no hay mensajes. ¡Escribe el primero!</p>
+            {% endfor %}
+        </div>
+        <form class="org-enviar" method="post" action="{% url 'mensaje_enviar' %}">
+            {% csrf_token %}
+            <input type="hidden" name="{% if activo.tipo == 'grupo' %}grupo{% else %}con{% endif %}" value="{{ activo.id }}">
+            <input class="org-campo" type="text" name="texto" maxlength="500" placeholder="Escribe un mensaje" aria-label="Mensaje" required>
+            <button class="org-btn" type="submit">Enviar</button>
+        </form>
+        {% else %}
+        <p class="org-sinchat">Elige un contacto o un grupo para empezar a chatear.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

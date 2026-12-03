@@ -1,0 +1,32 @@
+{% extends 'base_tareas.html' %}
+{% block titulo %}Avisos · Organízate{% endblock %}
+{% block contenido %}
+<p class="org-eyebrow">Avisos</p>
+<h1 class="org-titulo">Centro de actividad</h1>
+<p class="org-descripcion">{% if sin_leer %}Tienes {{ sin_leer }} aviso{{ sin_leer|pluralize }} sin leer.{% else %}Estás al día, no tienes avisos sin leer.{% endif %}</p>
+
+<div class="org-avisos">
+    {% for a in avisos %}
+    <article class="org-aviso {% if a.leido %}leido{% endif %}" data-texto="{{ a.titulo|lower }}">
+        <span class="org-aviso-icono {{ a.tipo }}">
+            <svg class="icono" viewBox="0 0 24 24" aria-hidden="true">
+                {% if a.tipo == 'ok' %}<path d="m5 12.5 4.5 4.5L19 7.5" />{% elif a.tipo == 'alerta' %}<circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5h.01" />{% else %}<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 19a2 2 0 0 0 4 0" />{% endif %}
+            </svg>
+        </span>
+        <div class="org-aviso-cuerpo">
+            <span class="org-tag">{{ a.tag }}</span>
+            <h2>{{ a.titulo }}</h2>
+            <p>{{ a.texto }}</p>
+        </div>
+        {% if a.leido %}
+        <span class="org-tarjeta-meta">Leído</span>
+        {% else %}
+        <form method="post" action="{% url 'aviso_leer' a.clave %}">
+            {% csrf_token %}
+            <button class="org-btn org-btn-suave" type="submit">Leído</button>
+        </form>
+        {% endif %}
+    </article>
+    {% endfor %}
+</div>
+{% endblock %}

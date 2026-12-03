@@ -1,0 +1,92 @@
+{% extends 'base_tareas.html' %}
+{% block titulo %}Perfil · Organízate{% endblock %}
+{% block contenido %}
+<div class="org-cabecera">
+    <div>
+        <p class="org-eyebrow">Centro de cuenta</p>
+        <h1 class="org-titulo">Mi perfil</h1>
+    </div>
+    <div class="org-botones">
+        <form method="post" action="{% url 'cerrar_sesion' %}">{% csrf_token %}<button class="org-btn org-btn-suave" type="submit">Cambiar cuenta</button></form>
+        <a class="org-btn" href="{% url 'inicio' %}">Registrarse</a>
+    </div>
+</div>
+
+<form method="post" class="org-perfil">
+    {% csrf_token %}
+    <aside>
+        <div class="org-tarjeta-perfil">
+            <div class="org-iniciales">{{ user.first_name|default:user.username|slice:":1"|upper }}{{ p.apellidos|slice:":1"|upper }}</div>
+            <h2>{{ user.first_name }} {{ p.apellidos }}</h2>
+            <p>{{ user.email }}</p>
+            <p>{{ p.porcentaje_completo }}% completo</p>
+            <div class="org-contadores">
+                <div><strong>{{ total_tareas }}</strong>Tareas</div>
+                <div><strong>{{ total_grupos }}</strong>Grupos</div>
+            </div>
+        </div>
+        <div class="org-bloque calido" style="margin-top:16px">
+            <h2>Grupos existentes</h2>
+            {% for g in user.grupos.all %}<a class="org-mini" href="{% url 'mensajes' %}?grupo={{ g.pk }}">{{ g.nombre }}</a>{% empty %}<p class="org-libre">Aún no tienes grupos.</p>{% endfor %}
+        </div>
+    </aside>
+
+    <div>
+        <section class="org-bloque">
+            <h2>Información personal</h2>
+            <div class="org-rejilla">
+                <div><label for="nombres">Nombres</label><input class="org-campo" id="nombres" name="nombres" value="{{ user.first_name }}" maxlength="150"></div>
+                <div><label for="apellidos">Apellidos</label><input class="org-campo" id="apellidos" name="apellidos" value="{{ p.apellidos }}" maxlength="100"></div>
+                <div><label for="nac">Fecha de nacimiento</label><input class="org-campo" type="date" id="nac" name="fecha_nacimiento" value="{{ p.fecha_nacimiento|date:'Y-m-d' }}"></div>
+                <div><label for="correo">Correo</label><input class="org-campo" id="correo" value="{{ user.email }}" readonly></div>
+                <div><label for="usuario">Nombre de usuario</label><input class="org-campo" id="usuario" value="{{ user.username }}" readonly></div>
+                <div><label for="tel">Teléfono</label><input class="org-campo" id="tel" name="telefono" value="{{ p.telefono }}" maxlength="30"></div>
+                <div><label for="ocu">Ocupación</label><input class="org-campo" id="ocu" name="ocupacion" value="{{ p.ocupacion }}" maxlength="100"></div>
+            </div>
+        </section>
+
+        <section class="org-bloque">
+            <h2>Preferencias</h2>
+            <div class="org-rejilla">
+                <div>
+                    <label for="modo">Accesibilidad visual</label>
+                    <select class="org-campo-sel" id="modo" name="modo_visual">
+                        {% for valor, nombre in modos %}<option value="{{ valor }}" {% if p.modo_visual == valor %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="zona">Zona horaria</label>
+                    <select class="org-campo-sel" id="zona" name="zona_horaria">
+                        {% for valor, nombre in zonas %}<option value="{{ valor }}" {% if p.zona_horaria == valor %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+            <label class="org-interruptor">Recordatorios<input type="checkbox" name="recordatorios" {% if p.recordatorios %}checked{% endif %}></label>
+            <label class="org-interruptor">Perfil visible<input type="checkbox" name="perfil_visible" {% if p.perfil_visible %}checked{% endif %}></label>
+            <div class="org-form-botones" style="margin-top:16px"><button class="org-btn" type="submit">Guardar cambios</button></div>
+        </section>
+
+        <section class="org-bloque">
+            <h2>Seguridad</h2>
+            <p class="org-tarjeta-meta">Último acceso: {{ user.last_login|date:"d/m/Y H:i"|default:"—" }}</p>
+            <p class="org-tarjeta-meta">Tu sesión se cierra tras 60 segundos de inactividad.</p>
+            <div class="org-botones" style="margin-top:12px">
+                <a class="org-btn org-btn-suave" href="{% url 'solicitar_recuperacion' %}">Cambiar contraseña</a>
+                <button class="org-btn org-btn-peligro" type="submit" form="form-salir">Cerrar sesión</button>
+            </div>
+        </section>
+
+        <section class="org-bloque">
+            <h2>Actividad reciente</h2>
+            <div class="org-actividad">
+                {% for t in recientes %}
+                <a class="org-evento" href="{% url 'tarea_detalle' t.pk %}"><strong>{{ t.nombre }}</strong><span>{{ t.get_estado_display }} · vence {{ t.fecha_fin|date:"d/m/Y" }}</span></a>
+                {% empty %}
+                <p class="org-tarjeta-meta">Todavía no hay actividad.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</form>
+<form id="form-salir" method="post" action="{% url 'cerrar_sesion' %}">{% csrf_token %}</form>
+{% endblock %}

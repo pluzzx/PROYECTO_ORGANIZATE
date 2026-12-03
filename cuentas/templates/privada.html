@@ -1,46 +1,40 @@
-<!DOCTYPE html>
-<html lang="es">
+{% extends 'base_tareas.html' %}
+{% block titulo %}Inicio · Organízate{% endblock %}
+{% block contenido %}
+<p class="org-eyebrow">Tu semana</p>
+<h1 class="org-titulo">Resumen semanal</h1>
+<p class="org-descripcion">Bienvenido, {{ user.first_name|default:user.username }}. Así se ve tu semana de lunes a domingo.</p>
 
-<head>
-    <meta charset="UTF-8">
-    <title>Área privada</title>
-</head>
+<div class="org-semana-inicio">
+    {% for d in dias %}
+    <article class="org-diacard {% if d.es_hoy %}es-hoy{% endif %}">
+        <h3>{{ d.nombre }}</h3>
+        <p class="org-diacard-num">{{ d.fecha.day }}</p>
+        {% for t in d.tareas|slice:":3" %}
+        <a class="org-mini" data-texto="{{ t.nombre|lower }}" href="{% url 'tarea_detalle' t.pk %}">{{ t.nombre }}</a>
+        {% empty %}
+        <p class="org-libre">Día libre</p>
+        {% endfor %}
+        {% if d.tareas|length > 3 %}<span class="org-mas">+{{ d.tareas|length|add:"-3" }} más</span>{% endif %}
+    </article>
+    {% endfor %}
+</div>
 
-<body>
-    <h1>Bienvenido, {{ user.first_name }}</h1>
-    <p>Esta es una página privada. Hola:3</p>
+<div class="org-botones" style="margin-top:20px">
+    <a class="org-btn" href="{% url 'calendario' %}">Ver en calendario</a>
+    <a class="org-btn org-btn-suave" href="{% url 'tareas_lista' %}">Mis tareas</a>
+    <a class="org-btn org-btn-suave" href="{% url 'tablero' %}">Tablero</a>
+</div>
 
-    <a href="{% url 'tareas_lista' %}">Mis tareas</a> | <a href="{% url 'calendario' %}">Calendario</a> | <a href="{% url 'tablero' %}">Tablero</a>
-
-    {% for m in messages %}<p>{{ m }}</p>{% endfor %}
-
-    <form method="post" action="{% url 'cerrar_sesion' %}">
-        {% csrf_token %}
-        <button type="submit">Cerrar sesión</button>
-    </form>
-    <script>
-    let temporizador;
-
-    function cerrarPorInactividad() {
-        fetch("{% url 'cerrar_sesion' %}", {
-            method: "POST",
-            headers: { "X-CSRFToken": "{{ csrf_token }}" }
-        }).finally(() => {
-            window.location.href = "{% url 'inicio' %}";
-        });
-    }
-
-    function reiniciar() {
-        clearTimeout(temporizador);
-        temporizador = setTimeout(cerrarPorInactividad, 60000); // 60 s
-    }
-
-    ["mousemove", "keydown", "click", "scroll", "touchstart"]
-        .forEach(ev => document.addEventListener(ev, reiniciar));
-
-    reiniciar();
-</script>
-
-</body>
-
-</html>
+<h2 class="org-subtitulo">Tus próximos eventos</h2>
+<div class="org-eventos">
+    {% for t in proximos %}
+    <a class="org-evento" data-texto="{{ t.nombre|lower }}" href="{% url 'tarea_detalle' t.pk %}">
+        <strong>{{ t.nombre }}</strong>
+        <span>Vence el {{ t.fecha_fin|date:"d/m/Y" }} · {{ t.get_estado_display }}</span>
+    </a>
+    {% empty %}
+    <p class="org-tarjeta-meta">No tienes eventos próximos. ¡Disfruta tu día!</p>
+    {% endfor %}
+</div>
+{% endblock %}

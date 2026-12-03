@@ -15,9 +15,24 @@ from datetime import date, timedelta
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from .forms import TareaForm
-from .models import Tarea
+from django.db.models import Q
+from .models import (AvisoLeido, Contacto, Grupo, Mensaje, PerfilUsuario, Tarea)
 
 from .models import PasswordResetToken, MINUTOS_EXPIRACION_TOKEN
+
+
+def _colorear(tarea, hoy):
+    """Cuanto más cerca la fecha de fin, más intenso el color (igual que en el Figma)."""
+    distancia = max(0, (tarea.fecha_fin - hoy).days)
+    tarea.fuerza = round(max(0.2, 1 - min(distancia, 30) / 37.5) * 100)
+    tarea.texto_claro = distancia <= 12 and tarea.estado != 'completada'
+    if tarea.estado == 'completada':
+        tarea.fuerza = 25
+    return tarea
+
+
+def _perfil(usuario):
+    return PerfilUsuario.objects.get_or_create(usuario=usuario)[0]
 
 
 def validar_contrasena_basica(contrasena):
@@ -63,7 +78,25 @@ def inicio(request):
 @never_cache
 @login_required
 def privada(request):
-    return render(request, 'privada.html')
+    """Inicio: resumen semanal (lunes a domingo) y próximos eventos."""
+    hoy = timezone.localdate()
+    lunes = hoy - timedelta(days=hoy.weekday())
+    tareas = list(Tarea.objects.filter(usuario=request.user,
+                                       fecha_inicio__lte=lunes + timedelta(days=6),
+                                       fecha_fin__gte=lunes))
+    nombres = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+    dias = []
+    for i in range(7):
+        d = lunes + timedelta(days=i)
+        dias.append({
+            'nombre': nombres[i],
+            'fecha': d,
+            'es_hoy': d == hoy,
+            'tareas': [t for t in tareas if t.fecha_inicio <= d <= t.fecha_fin],
+        })
+    proximos = list(Tarea.objects.filter(usuario=request.user, fecha_fin__gte=hoy)
+                    .exclude(estado='completada').order_by('fecha_fin')[:5])
+    return render(request, 'privada.html', {'dias': dias, 'proximos': proximos, 'hoy': hoy})
 
 
 @require_POST
@@ -217,11 +250,18 @@ def calendario(request):
             'tareas': [t for t in tareas if t.fecha_inicio <= dia <= t.fecha_fin],
         } for dia in semana])
 
+    for t in tareas:
+        _colorear(t, hoy)
+    proximas = sorted(tareas, key=lambda t: t.fecha_fin)
+
     return render(request, 'calendario.html', {
         'semanas': semanas,
         'primer_dia': primer_dia,
         'anterior': primer_dia - timedelta(days=1),
         'siguiente': ultimo_dia + timedelta(days=1),
+        'hoy': hoy,
+        'proximas': proximas,
+        'grupos': request.user.grupos.all(),
     })
 
 
@@ -251,3 +291,167 @@ def tarea_cambiar_estado(request, pk):
     tarea.estado = estado
     tarea.save(update_fields=['estado'])
     return JsonResponse({'ok': True, 'estado': estado})
+
+
+# ----------------------------------------------------------------- avisos
+def _construir_avisos(usuario, hoy):
+    avisos = []
+    for t in Tarea.objects.filter(usuario=usuario).order_by('-fecha_fin')[:20]:
+        if t.estado == 'completada':
+            avisos.append({'clave': f't{t.pk}-completada', 'tag': 'COMPLETADA', 'tipo': 'ok',
+                           'titulo': f'Completaste "{t.nombre}"',
+                           'texto': 'Buen trabajo, una tarea menos por hacer.'})
+        elif t.fecha_fin < hoy:
+            avisos.append({'clave': f't{t.pk}-vencida', 'tag': 'PENDIENTE', 'tipo': 'alerta',
+                           'titulo': f'"{t.nombre}" está vencida',
+                           'texto': f'Venció el {t.fecha_fin:%d/%m/%Y}. Revísala o muévela en el tablero.'})
+        elif (t.fecha_fin - hoy).days <= 3:
+            avisos.append({'clave': f't{t.pk}-pronto', 'tag': 'PENDIENTE', 'tipo': 'alerta',
+                           'titulo': f'"{t.nombre}" vence pronto',
+                           'texto': f'Fecha de entrega: {t.fecha_fin:%d/%m/%Y}.'})
+    avisos.append({'clave': 'sistema-bienvenida', 'tag': 'SISTEMA', 'tipo': 'info',
+                   'titulo': 'Bienvenida a Organízate',
+                   'texto': 'Aquí verás el resumen de tu actividad y tus recordatorios.'})
+    avisos.append({'clave': 'novedad-accesibilidad', 'tag': 'ACTUALIZACIÓN', 'tipo': 'info',
+                   'titulo': 'Nueva accesibilidad visual',
+                   'texto': 'En tu perfil puedes cambiar los colores para daltonismo o alto contraste.'})
+    leidos = set(AvisoLeido.objects.filter(usuario=usuario).values_list('clave', flat=True))
+    for a in avisos:
+        a['leido'] = a['clave'] in leidos
+    return avisos
+
+
+@never_cache
+@login_required
+def avisos(request):
+    lista = _construir_avisos(request.user, timezone.localdate())
+    return render(request, 'avisos.html', {
+        'avisos': lista,
+        'sin_leer': sum(1 for a in lista if not a['leido']),
+    })
+
+
+@login_required
+@require_POST
+def aviso_leer(request, clave):
+    AvisoLeido.objects.get_or_create(usuario=request.user, clave=clave[:60])
+    return redirect('avisos')
+
+
+# --------------------------------------------------------------- mensajes
+@never_cache
+@login_required
+def mensajes_vista(request):
+    yo = request.user
+    contactos = [c.contacto for c in yo.contactos.select_related('contacto')]
+    grupos = list(yo.grupos.all())
+
+    con = request.GET.get('con')
+    gid = request.GET.get('grupo')
+    activo = None          # {'tipo', 'nombre', 'obj'}
+    conversacion = []
+    if con and con.isdigit():
+        otro = next((c for c in contactos if c.pk == int(con)), None)
+        if otro:
+            activo = {'tipo': 'con', 'id': otro.pk,
+                      'nombre': otro.first_name or otro.username}
+            conversacion = Mensaje.objects.filter(
+                Q(remitente=yo, destinatario=otro) | Q(remitente=otro, destinatario=yo)
+            ).select_related('remitente')
+    elif gid and gid.isdigit():
+        g = next((g for g in grupos if g.pk == int(gid)), None)
+        if g:
+            activo = {'tipo': 'grupo', 'id': g.pk, 'nombre': g.nombre}
+            conversacion = g.mensajes.select_related('remitente')
+
+    return render(request, 'mensajes.html', {
+        'contactos': contactos,
+        'grupos': grupos,
+        'activo': activo,
+        'conversacion': conversacion,
+    })
+
+
+@login_required
+@require_POST
+def mensaje_enviar(request):
+    texto = request.POST.get('texto', '').strip()[:500]
+    con = request.POST.get('con', '')
+    gid = request.POST.get('grupo', '')
+    if not texto:
+        return redirect(request.META.get('HTTP_REFERER') or 'mensajes')
+    if con.isdigit() and request.user.contactos.filter(contacto_id=int(con)).exists():
+        Mensaje.objects.create(remitente=request.user, destinatario_id=int(con), texto=texto)
+        return redirect(f"{reverse('mensajes')}?con={con}")
+    if gid.isdigit() and request.user.grupos.filter(pk=int(gid)).exists():
+        Mensaje.objects.create(remitente=request.user, grupo_id=int(gid), texto=texto)
+        return redirect(f"{reverse('mensajes')}?grupo={gid}")
+    return redirect('mensajes')
+
+
+@login_required
+@require_POST
+def contacto_agregar(request):
+    correo = request.POST.get('correo', '').strip()
+    otro = User.objects.filter(username__iexact=correo, is_active=True).first() if correo else None
+    if not otro:
+        messages.error(request, 'No encontramos a nadie con ese correo')
+    elif otro == request.user:
+        messages.error(request, 'No puedes agregarte a ti mismo')
+    else:
+        _, creado = Contacto.objects.get_or_create(usuario=request.user, contacto=otro)
+        messages.success(request, 'Contacto agregado' if creado else 'Ya tenías a este contacto')
+    return redirect('mensajes')
+
+
+@login_required
+@require_POST
+def grupo_crear(request):
+    nombre = request.POST.get('nombre', '').strip()[:60]
+    if not nombre:
+        messages.error(request, 'Escribe un nombre para el grupo')
+        return redirect(request.META.get('HTTP_REFERER') or 'mensajes')
+    grupo = Grupo.objects.create(nombre=nombre, creador=request.user)
+    grupo.miembros.add(request.user)
+    ids = [int(i) for i in request.POST.getlist('miembros') if i.isdigit()]
+    for c in request.user.contactos.filter(contacto_id__in=ids):
+        grupo.miembros.add(c.contacto)
+    messages.success(request, 'Grupo creado correctamente')
+    return redirect(f"{reverse('mensajes')}?grupo={grupo.pk}")
+
+
+# ----------------------------------------------------------------- perfil
+@never_cache
+@login_required
+def perfil(request):
+    u = request.user
+    p = _perfil(u)
+    if request.method == 'POST':
+        u.first_name = request.POST.get('nombres', '').strip()[:150]
+        u.save(update_fields=['first_name'])
+        p.apellidos = request.POST.get('apellidos', '').strip()[:100]
+        p.telefono = request.POST.get('telefono', '').strip()[:30]
+        p.ocupacion = request.POST.get('ocupacion', '').strip()[:100]
+        nacimiento = request.POST.get('fecha_nacimiento', '')
+        try:
+            p.fecha_nacimiento = date.fromisoformat(nacimiento) if nacimiento else None
+        except ValueError:
+            messages.error(request, 'La fecha de nacimiento no es válida')
+        p.recordatorios = 'recordatorios' in request.POST
+        p.perfil_visible = 'perfil_visible' in request.POST
+        if request.POST.get('zona_horaria') in dict(PerfilUsuario.ZONAS):
+            p.zona_horaria = request.POST['zona_horaria']
+        if request.POST.get('modo_visual') in dict(PerfilUsuario.MODOS_VISUALES):
+            p.modo_visual = request.POST['modo_visual']
+        p.save()
+        messages.success(request, 'Perfil actualizado correctamente')
+        return redirect('perfil')
+
+    return render(request, 'perfil.html', {
+        'p': p,
+        'zonas': PerfilUsuario.ZONAS,
+        'modos': PerfilUsuario.MODOS_VISUALES,
+        'total_tareas': Tarea.objects.filter(usuario=u).count(),
+        'total_grupos': u.grupos.count(),
+        'recientes': Tarea.objects.filter(usuario=u).order_by('-id')[:3],
+    })

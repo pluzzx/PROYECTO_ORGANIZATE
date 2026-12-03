@@ -1,10 +1,15 @@
 {% extends 'base_tareas.html' %}
+{% block titulo %}{{ titulo }} · Organízate{% endblock %}
 {% block contenido %}
-<h1>{{ titulo }}</h1>
-<form method="post" novalidate>
+<p class="org-eyebrow">Tu espacio</p>
+<h1 class="org-titulo">{{ titulo }}</h1>
+
+<form method="post" novalidate class="org-form-card">
     {% csrf_token %}
     {{ form.as_p }}
-    <button type="submit">Guardar</button>
-    <a href="{% url 'tareas_lista' %}">Cancelar</a>
+    <div class="org-form-botones">
+        <button type="submit" class="org-btn">Guardar</button>
+        <a class="org-btn org-btn-suave" href="{% url 'tareas_lista' %}">Cancelar</a>
+    </div>
 </form>
 {% endblock %}

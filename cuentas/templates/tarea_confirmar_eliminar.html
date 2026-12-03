@@ -1,9 +1,15 @@
 {% extends 'base_tareas.html' %}
+{% block titulo %}Eliminar tarea · Organízate{% endblock %}
 {% block contenido %}
-<h1>¿Eliminar la tarea "{{ tarea.nombre }}"?</h1>
-<form method="post">
+<p class="org-eyebrow">Confirmar</p>
+<h1 class="org-titulo">¿Eliminar la tarea "{{ tarea.nombre }}"?</h1>
+<p class="org-descripcion">Esta acción no se puede deshacer.</p>
+
+<form method="post" class="org-form-card">
     {% csrf_token %}
-    <button type="submit">Sí, eliminar</button>
-    <a href="{% url 'tareas_lista' %}">Cancelar</a>
+    <div class="org-form-botones">
+        <button type="submit" class="org-btn org-btn-peligro">Sí, eliminar</button>
+        <a class="org-btn org-btn-suave" href="{% url 'tareas_lista' %}">Cancelar</a>
+    </div>
 </form>
 {% endblock %}

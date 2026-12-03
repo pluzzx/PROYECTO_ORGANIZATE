@@ -1,22 +1,14 @@
 {% extends 'base_tareas.html' %}
+{% block titulo %}Tablero · Organízate{% endblock %}
 {% block contenido %}
-<style>
-    .tablero { display: flex; gap: 16px; align-items: flex-start; margin-top: 12px; }
-    .columna { flex: 1; min-height: 300px; padding: 10px; border: 2px dashed #ccc; border-radius: 8px; background: #fafafa; }
-    .columna.sobre { border-color: #43aa8b; background: #eefaf5; }
-    .columna h2 { margin: 0 0 10px; font-size: 1.1rem; }
-    .contador { background: #ddd; border-radius: 10px; padding: 0 8px; font-size: .85rem; }
-    .lista { min-height: 240px; }
-    .tarjeta { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; cursor: grab; }
-    .tarjeta.arrastrando { opacity: .4; }
-    .tarjeta.vencida { border-left: 4px solid #f94144; }
-    .tarjeta small { display: block; color: #666; }
-    .confeti { position: fixed; width: 8px; height: 8px; pointer-events: none; z-index: 9999; animation: vuela 1s ease-out forwards; }
-    @keyframes vuela { to { transform: translate(var(--dx), calc(var(--dy) + 300px)) rotate(540deg); opacity: 0; } }
-</style>
 
-<h1>Tablero</h1>
-<a href="{% url 'tarea_crear' %}">+ Nueva tarea</a>
+<div class="org-cabecera">
+    <div>
+        <p class="org-eyebrow">Tu espacio</p>
+        <h1 class="org-titulo">Tablero</h1>
+    </div>
+    <a class="org-btn" href="{% url 'tarea_crear' %}">+ Nueva tarea</a>
+</div>
 
 <div class="tablero">
     {% for col in columnas %}
@@ -24,7 +16,7 @@
         <h2>{{ col.titulo }} <span class="contador">{{ col.tareas|length }}</span></h2>
         <div class="lista">
             {% for t in col.tareas %}
-            <article class="tarjeta{% if t.fecha_fin < hoy and t.estado != 'completada' %} vencida{% endif %}"
+            <article data-texto="{{ t.nombre|lower }}" class="tarjeta{% if t.fecha_fin < hoy and t.estado != 'completada' %} vencida{% endif %}"
                      draggable="true"
                      data-url="{% url 'tarea_cambiar_estado' t.pk %}"
                      data-vencida="{% if t.fecha_fin < hoy %}1{% else %}0{% endif %}">

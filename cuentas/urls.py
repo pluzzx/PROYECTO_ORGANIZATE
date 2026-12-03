@@ -15,4 +15,11 @@ urlpatterns = [
     path('calendario/', views.calendario, name='calendario'),
     path('tablero/', views.tablero, name='tablero'),
     path('tareas/<int:pk>/estado/', views.tarea_cambiar_estado, name='tarea_cambiar_estado'),
+    path('avisos/', views.avisos, name='avisos'),
+    path('avisos/<str:clave>/leido/', views.aviso_leer, name='aviso_leer'),
+    path('mensajes/', views.mensajes_vista, name='mensajes'),
+    path('mensajes/enviar/', views.mensaje_enviar, name='mensaje_enviar'),
+    path('mensajes/contacto/', views.contacto_agregar, name='contacto_agregar'),
+    path('mensajes/grupo/', views.grupo_crear, name='grupo_crear'),
+    path('perfil/', views.perfil, name='perfil'),
 ]

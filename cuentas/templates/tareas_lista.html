@@ -1,31 +1,35 @@
 {% extends 'base_tareas.html' %}
+{% block titulo %}Mis tareas · Organízate{% endblock %}
 {% block contenido %}
-<h1>Mis tareas</h1>
-<a href="{% url 'tarea_crear' %}">+ Nueva tarea</a>
-<table border="1">
-    <tr>
-        <th>Nombre</th>
-        <th>Inicio</th>
-        <th>Fin</th>
-        <th>Estado</th>
-        <th>Acciones</th>
-    </tr>
+<div class="org-cabecera">
+    <div>
+        <p class="org-eyebrow">Tu espacio</p>
+        <h1 class="org-titulo">Mis tareas</h1>
+    </div>
+    <a class="org-btn" href="{% url 'tarea_crear' %}">+ Nueva tarea</a>
+</div>
+
+<div class="org-lista">
     {% for t in tareas %}
-    <tr>
-        <td>{{ t.nombre }}</td>
-        <td>{{ t.fecha_inicio|date:"d/m/Y" }}</td>
-        <td>{{ t.fecha_fin|date:"d/m/Y" }}</td>
-        <td>{{ t.get_estado_display }}</td>
-        <td>
-            <a href="{% url 'tarea_detalle' t.pk %}">Ver</a>
-            <a href="{% url 'tarea_editar' t.pk %}">Editar</a>
-            <a href="{% url 'tarea_eliminar' t.pk %}">Eliminar</a>
-        </td>
-    </tr>
+    <article class="org-tarjeta" data-texto="{{ t.nombre|lower }}">
+        <div class="org-tarjeta-info">
+            <h2 class="org-tarjeta-titulo">{{ t.nombre }}</h2>
+            <p class="org-tarjeta-meta">{{ t.fecha_inicio|date:"d/m/Y" }} &rarr; {{ t.fecha_fin|date:"d/m/Y" }}</p>
+        </div>
+        <span class="estado estado-{{ t.estado }}">{{ t.get_estado_display }}</span>
+        <div class="org-botones">
+            <a class="org-btn org-btn-suave" href="{% url 'tarea_detalle' t.pk %}">Ver</a>
+            <a class="org-btn org-btn-suave" href="{% url 'tarea_editar' t.pk %}">Editar</a>
+            <a class="org-btn org-btn-peligro" href="{% url 'tarea_eliminar' t.pk %}">Eliminar</a>
+        </div>
+    </article>
     {% empty %}
-    <tr>
-        <td colspan="5">Aún no tienes tareas.</td>
-    </tr>
+    <article class="org-tarjeta">
+        <div class="org-tarjeta-info">
+            <h2 class="org-tarjeta-titulo">Aún no tienes tareas.</h2>
+            <p class="org-tarjeta-meta">Crea la primera con el botón "Nueva tarea".</p>
+        </div>
+    </article>
     {% endfor %}
-</table>
+</div>
 {% endblock %}

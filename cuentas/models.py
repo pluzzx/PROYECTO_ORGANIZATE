@@ -80,3 +80,95 @@ class Tarea(models.Model):
 
     def __str__(self):
         return self.nombre
+
+
+# ---------------------------------------------------------------------------
+# Diseño Organízate: perfil, grupos, contactos, mensajes y avisos leídos
+# ---------------------------------------------------------------------------
+class PerfilUsuario(models.Model):
+    MODOS_VISUALES = [
+        ('original', 'Original'),
+        ('protanopia', 'Protanopia'),
+        ('deuteranopia', 'Deuteranopia'),
+        ('tritanopia', 'Tritanopia'),
+        ('alto_contraste', 'Alto contraste'),
+    ]
+    ZONAS = [
+        ('America/Bogota', 'Bogotá (GMT-5)'),
+        ('America/Mexico_City', 'Ciudad de México (GMT-6)'),
+        ('America/Lima', 'Lima (GMT-5)'),
+        ('America/Santiago', 'Santiago (GMT-3)'),
+        ('America/Argentina/Buenos_Aires', 'Buenos Aires (GMT-3)'),
+        ('Europe/Madrid', 'Madrid (GMT+1)'),
+    ]
+
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                   related_name='perfil')
+    apellidos = models.CharField(max_length=100, blank=True)
+    fecha_nacimiento = models.DateField(null=True, blank=True)
+    telefono = models.CharField(max_length=30, blank=True)
+    ocupacion = models.CharField(max_length=100, blank=True)
+    zona_horaria = models.CharField(max_length=40, choices=ZONAS, default='America/Bogota')
+    recordatorios = models.BooleanField(default=True)
+    perfil_visible = models.BooleanField(default=True)
+    modo_visual = models.CharField(max_length=20, choices=MODOS_VISUALES, default='original')
+
+    def __str__(self):
+        return f'Perfil de {self.usuario}'
+
+    def porcentaje_completo(self):
+        u = self.usuario
+        campos = [u.first_name, self.apellidos, self.fecha_nacimiento, u.email,
+                  u.username, self.telefono, self.ocupacion]
+        return round(100 * sum(1 for c in campos if c) / len(campos))
+
+
+class Grupo(models.Model):
+    nombre = models.CharField(max_length=60)
+    creador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name='grupos_creados')
+    miembros = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='grupos', blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.nombre
+
+
+class Contacto(models.Model):
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name='contactos')
+    contacto = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                 related_name='+')
+
+    class Meta:
+        unique_together = ('usuario', 'contacto')
+
+    def __str__(self):
+        return f'{self.usuario} → {self.contacto}'
+
+
+class Mensaje(models.Model):
+    """Mensaje directo (destinatario) o de grupo (grupo)."""
+    remitente = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                  related_name='mensajes_enviados')
+    destinatario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                     null=True, blank=True, related_name='mensajes_recibidos')
+    grupo = models.ForeignKey(Grupo, on_delete=models.CASCADE, null=True, blank=True,
+                              related_name='mensajes')
+    texto = models.CharField(max_length=500)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['creado', 'id']
+
+    def __str__(self):
+        return self.texto[:30]
+
+
+class AvisoLeido(models.Model):
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name='avisos_leidos')
+    clave = models.CharField(max_length=60)
+
+    class Meta:
+        unique_together = ('usuario', 'clave')
