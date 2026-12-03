@@ -10,7 +10,8 @@
     <nav>
         <a href="{% url 'privada' %}">Inicio</a> |
         <a href="{% url 'tareas_lista' %}">Tareas</a> |
-        <a href="{% url 'calendario' %}">Calendario</a>
+        <a href="{% url 'calendario' %}">Calendario</a> |
+        <a href="{% url 'tablero' %}">Tablero</a>
         <form method="post" action="{% url 'cerrar_sesion' %}" style="display:inline">
             {% csrf_token %}<button type="submit">Cerrar sesión</button>
         </form>

@@ -77,12 +77,15 @@ import os
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',  # o mysql, el que ya tenías
-        'NAME': os.environ.get('DB_NAME'),
-        'USER': os.environ.get('DB_USER'),
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': os.environ.get('DB_NAME', 'defaultdb'),
+        'USER': os.environ.get('DB_USER', 'avnadmin'),
         'PASSWORD': os.environ.get('DB_PASSWORD'),
-        'HOST': os.environ.get('DB_HOST'),
-        'PORT': os.environ.get('DB_PORT'),
+        'HOST': os.environ.get('DB_HOST', 'mysql-3b8c91de-basedatos-pr-materia09.f.aivencloud.com'),
+        'PORT': os.environ.get('DB_PORT', '18331'),
+        'OPTIONS': {
+            'ssl': {'ca': os.path.join(BASE_DIR, 'ca.pem')},
+        },
     }
 }
 

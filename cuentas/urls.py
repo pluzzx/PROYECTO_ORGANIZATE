@@ -13,4 +13,6 @@ urlpatterns = [
     path('tareas/<int:pk>/editar/', views.tarea_editar, name='tarea_editar'),
     path('tareas/<int:pk>/eliminar/', views.tarea_eliminar, name='tarea_eliminar'),
     path('calendario/', views.calendario, name='calendario'),
+    path('tablero/', views.tablero, name='tablero'),
+    path('tareas/<int:pk>/estado/', views.tarea_cambiar_estado, name='tarea_cambiar_estado'),
 ]

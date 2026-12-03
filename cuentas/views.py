@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.models import User
 from django.contrib import messages
+from django.http import JsonResponse
 from django.core.mail import send_mail
 from django.db import transaction
 from django.template.loader import render_to_string
@@ -223,3 +224,30 @@ def calendario(request):
         'siguiente': ultimo_dia + timedelta(days=1),
     })
 
+
+@login_required
+def tablero(request):
+    """Tablero Kanban: una columna por estado."""
+    tareas = list(Tarea.objects.filter(usuario=request.user).order_by('fecha_fin'))
+    columnas = [{
+        'clave': clave,
+        'titulo': titulo,
+        'tareas': [t for t in tareas if t.estado == clave],
+    } for clave, titulo in Tarea.ESTADOS]
+    return render(request, 'tablero.html', {
+        'columnas': columnas,
+        'hoy': timezone.localdate(),
+    })
+
+
+@login_required
+@require_POST
+def tarea_cambiar_estado(request, pk):
+    """Cambia el estado de una tarea propia (lo llama el tablero al soltar una tarjeta)."""
+    tarea = get_object_or_404(Tarea, pk=pk, usuario=request.user)
+    estado = request.POST.get('estado')
+    if estado not in dict(Tarea.ESTADOS):
+        return JsonResponse({'ok': False, 'error': 'Estado inválido'}, status=400)
+    tarea.estado = estado
+    tarea.save(update_fields=['estado'])
+    return JsonResponse({'ok': True, 'estado': estado})

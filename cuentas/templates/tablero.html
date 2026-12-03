@@ -1,0 +1,125 @@
+{% extends 'base_tareas.html' %}
+{% block contenido %}
+<style>
+    .tablero { display: flex; gap: 16px; align-items: flex-start; margin-top: 12px; }
+    .columna { flex: 1; min-height: 300px; padding: 10px; border: 2px dashed #ccc; border-radius: 8px; background: #fafafa; }
+    .columna.sobre { border-color: #43aa8b; background: #eefaf5; }
+    .columna h2 { margin: 0 0 10px; font-size: 1.1rem; }
+    .contador { background: #ddd; border-radius: 10px; padding: 0 8px; font-size: .85rem; }
+    .lista { min-height: 240px; }
+    .tarjeta { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; cursor: grab; }
+    .tarjeta.arrastrando { opacity: .4; }
+    .tarjeta.vencida { border-left: 4px solid #f94144; }
+    .tarjeta small { display: block; color: #666; }
+    .confeti { position: fixed; width: 8px; height: 8px; pointer-events: none; z-index: 9999; animation: vuela 1s ease-out forwards; }
+    @keyframes vuela { to { transform: translate(var(--dx), calc(var(--dy) + 300px)) rotate(540deg); opacity: 0; } }
+</style>
+
+<h1>Tablero</h1>
+<a href="{% url 'tarea_crear' %}">+ Nueva tarea</a>
+
+<div class="tablero">
+    {% for col in columnas %}
+    <section class="columna" data-estado="{{ col.clave }}">
+        <h2>{{ col.titulo }} <span class="contador">{{ col.tareas|length }}</span></h2>
+        <div class="lista">
+            {% for t in col.tareas %}
+            <article class="tarjeta{% if t.fecha_fin < hoy and t.estado != 'completada' %} vencida{% endif %}"
+                     draggable="true"
+                     data-url="{% url 'tarea_cambiar_estado' t.pk %}"
+                     data-vencida="{% if t.fecha_fin < hoy %}1{% else %}0{% endif %}">
+                <a href="{% url 'tarea_detalle' t.pk %}">{{ t.nombre }}</a>
+                <small>Vence: {{ t.fecha_fin|date:"d/m/Y" }}</small>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+</div>
+
+<script>
+(function () {
+    const TOKEN = "{{ csrf_token }}";
+    let arrastrada = null;
+
+    function actualizarContadores() {
+        document.querySelectorAll('.columna').forEach(c => {
+            c.querySelector('.contador').textContent = c.querySelectorAll('.tarjeta').length;
+        });
+    }
+
+    function confeti(origen) {
+        const r = origen.getBoundingClientRect();
+        const colores = ['#f94144', '#f8961e', '#f9c74f', '#90be6d', '#43aa8b', '#577590'];
+        for (let i = 0; i < 40; i++) {
+            const p = document.createElement('i');
+            p.className = 'confeti';
+            p.style.left = (r.left + r.width / 2) + 'px';
+            p.style.top = (r.top + r.height / 2) + 'px';
+            p.style.background = colores[i % colores.length];
+            p.style.setProperty('--dx', (Math.random() * 300 - 150) + 'px');
+            p.style.setProperty('--dy', (Math.random() * -250 - 50) + 'px');
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 1000);
+        }
+    }
+
+    document.querySelectorAll('.tarjeta').forEach(t => {
+        t.addEventListener('dragstart', e => {
+            arrastrada = t;
+            t.classList.add('arrastrando');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', '');   // Firefox exige datos para iniciar el arrastre
+        });
+        t.addEventListener('dragend', () => {
+            t.classList.remove('arrastrando');
+            document.querySelectorAll('.columna').forEach(c => c.classList.remove('sobre'));
+        });
+    });
+
+    document.querySelectorAll('.columna').forEach(col => {
+        col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('sobre'); });
+        col.addEventListener('dragleave', e => {
+            if (!col.contains(e.relatedTarget)) col.classList.remove('sobre');
+        });
+        col.addEventListener('drop', async e => {
+            e.preventDefault();
+            col.classList.remove('sobre');
+            if (!arrastrada) return;
+
+            const tarjeta = arrastrada;
+            const estado = col.dataset.estado;
+            const origen = tarjeta.parentElement;
+            const destino = col.querySelector('.lista');
+            if (origen === destino) return;
+
+            // Se mueve primero (respuesta inmediata) y se revierte si el servidor falla
+            destino.appendChild(tarjeta);
+            tarjeta.classList.toggle('vencida', tarjeta.dataset.vencida === '1' && estado !== 'completada');
+            actualizarContadores();
+
+            try {
+                const res = await fetch(tarjeta.dataset.url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': TOKEN,
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: new URLSearchParams({ estado })
+                });
+                const data = await res.json();      // falla si la sesión expiró y llega HTML
+                if (!data.ok) throw new Error(data.error);
+                if (estado === 'completada') confeti(tarjeta);
+            } catch (_) {
+                origen.appendChild(tarjeta);
+                tarjeta.classList.toggle('vencida',
+                    tarjeta.dataset.vencida === '1' &&
+                    origen.closest('.columna').dataset.estado !== 'completada');
+                actualizarContadores();
+                alert('No se pudo mover la tarea. Intenta de nuevo.');
+            }
+        });
+    });
+})();
+</script>
+{% endblock %}

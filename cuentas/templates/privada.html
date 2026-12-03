@@ -10,7 +10,7 @@
     <h1>Bienvenido, {{ user.first_name }}</h1>
     <p>Esta es una página privada. Hola:3</p>
 
-    <a href="{% url 'tareas_lista' %}">Mis tareas</a> | <a href="{% url 'calendario' %}">Calendario</a>
+    <a href="{% url 'tareas_lista' %}">Mis tareas</a> | <a href="{% url 'calendario' %}">Calendario</a> | <a href="{% url 'tablero' %}">Tablero</a>
 
     {% for m in messages %}<p>{{ m }}</p>{% endfor %}
 

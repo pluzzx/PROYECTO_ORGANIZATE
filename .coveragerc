@@ -1,9 +1,9 @@
 [run]
-source = mi_web
+source = cuentas
 branch = True
 omit =
     */migrations/*
-    */tests/*
+    */tests.py
 
 [report]
 show_missing = True
